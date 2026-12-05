@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="扉が開いて人がいたら下ろす、いなかったら立てる。エレベーターで中指を立てて何階まで行けるか。">
+<!-- ↓公開したURLに合わせて GAME_URL の部分を書き換える（X のリンクカード用） -->
+<meta property="og:title" content="エレベーター中指チャレンジ">
+<meta property="og:description" content="扉が開いて人がいたら下ろす、いなかったら立てる。何階まで行ける？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="GAME_URL">
+<meta property="og:image" content="GAME_URLog.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="GAME_URLog.png">
+<title>エレベーター中指チャレンジ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: いたずらっぽい、深夜テンション、でも手触りは本物
+   IDEA: 実在しそうなエレベーターのかご（LED表示・ステンレス扉・ボタン盤）
+   PICTURE: かごの内部そのものが画面。扉の向こうに人が現れる
+   COLOUR and TYPE: ステンレス灰・木目の壁・LEDの橙、警告の赤 / DotGothic16 + M PLUS Rounded
+   LAYOUT: 縦1カラム、スマホ幅に最適化 */
+:root{color-scheme:light dark;--bg:light-dark(#ebe6dc,#15120f);--ink:light-dark(#1f1b16,#f2ede4);--wall:light-dark(#4a3c2f,#2c241d);--panel:light-dark(#c9ccd0,#6a6e74);--led:#ff8a1f;--ng:#e5412d;--ok:#22a85f;--skin:#f3c39d;--line:#5a3d2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:460px;margin:0 auto;padding:12px 12px 24px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 4px 10px}
+.top h1{font-size:18px;font-weight:800;margin:0;line-height:1.2}
+.x{border:0;background:transparent;font-size:14px;padding:10px;min-height:44px;opacity:.7}
+.car{position:relative;background:linear-gradient(180deg,var(--wall),color-mix(in srgb,var(--wall) 80%,#000));border-radius:22px;padding:12px;box-shadow:0 14px 30px #0004,inset 0 0 0 2px #ffffff14}
+.ind{display:flex;align-items:center;justify-content:center;gap:14px;background:#120b06;border-radius:10px;padding:6px 10px;margin:0 auto 10px;width:62%;font-family:"DotGothic16",monospace;color:var(--led);text-shadow:0 0 10px #ff8a1fa0;box-shadow:inset 0 2px 6px #000}
+.ind b{font-size:34px;font-weight:400;line-height:1.1;min-width:2ch;text-align:center}
+.ind i{font-style:normal;font-size:20px}
+</style>
+<div class="app">
+  <div class="top"><h1>エレベーター<br>中指チャレンジ</h1><span class="x">最高 <b id="b1">0</b>階</span></div>
+  <div class="car" id="car" data-m="1">
+    <div class="ind"><i id="arr">●</i><b id="fl">1</b></div>
+<style>
+.shaft{position:relative;height:clamp(230px,40vh,330px);border-radius:8px;overflow:hidden;background:#222}
+.hall{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,light-dark(#efe8d8,#4a4438) 0 72%,light-dark(#b9a98b,#3a3329) 72%)}
+.hall::after{content:"";position:absolute;left:8%;right:8%;top:14%;height:28%;border:4px solid light-dark(#d5c9b0,#5a5245);border-radius:4px}
+#person{position:absolute;z-index:1;bottom:4%;left:50%;width:46%;transform:translate(-50%,30%);opacity:0;transition:transform .25s,opacity .2s}
+#person.on{opacity:1;transform:translate(-50%,0)}
+#person.rush{transform:translate(-50%,38%) scale(2.7);transition:transform .32s cubic-bezier(.3,1.6,.5,1);animation:shk .09s .32s 8 linear}
+@keyframes shk{0%,100%{translate:0 0}25%{translate:-6px 3px}75%{translate:6px -3px}}
+.shaft.red::before{content:"";position:absolute;inset:0;background:#e5412d55;z-index:2;pointer-events:none;animation:fl .18s 4 alternate}
+@keyframes fl{to{opacity:0}}
+.oi{position:absolute;left:50%;top:22%;white-space:nowrap;transform:translate(-50%,-50%) scale(0);font-size:clamp(64px,22vw,110px);font-weight:800;color:#fff;-webkit-text-stroke:4px var(--ng);text-shadow:0 6px 0 var(--ng);z-index:4;pointer-events:none;transition:transform .2s cubic-bezier(.3,1.8,.5,1) .3s}
+.oi.on{transform:translate(-50%,-50%) scale(1) rotate(-8deg)}
+#bh{position:absolute;left:50%;bottom:0;width:44%;transform:translate(-50%,105%);transition:transform .09s ease-out;z-index:3;pointer-events:none}
+#bh{transform-origin:50% 100%}
+#bh.on{transform:translate(calc(-50% + var(--x,0px)),calc(8% + var(--y,0px))) rotate(var(--r,0deg))}
+.door{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#8e9398,#dfe2e5 35%,#b4b8bd 60%,#9ca1a6);transition:transform .35s cubic-bezier(.5,0,.3,1);box-shadow:inset 0 0 0 1px #0003}
+.door.l{left:0;border-right:2px solid #6d7176}.door.r{right:0;border-left:1px solid #f4f6f8}
+.open .door.l{transform:translateX(-100%)}.open .door.r{transform:translateX(100%)}
+.feet{position:absolute;bottom:0;left:30%;width:40%;height:14px;background:radial-gradient(closest-side,#000a,#0000);opacity:0;transition:opacity .25s}
+.feet.on{opacity:1}
+.pop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:#fff;color:#1f1b16;font-weight:800;font-size:18px;padding:8px 14px;border-radius:14px;white-space:nowrap;box-shadow:0 6px 16px #0005;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:3;max-width:92%;white-space:normal;text-align:center}
+.pop.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.pop.ng{background:var(--ng);color:#fff}.pop.ok{background:var(--ok);color:#fff}
+</style>
+    <div class="shaft" id="shaft">
+      <div class="hall">
+        <svg id="person" viewBox="0 0 120 200" aria-hidden="true">
+          <g class="cb cb-suit"><path d="M18 200 C20 130 34 112 60 112 C86 112 100 130 102 200Z" fill="#3b4a63"/>
+          <path d="M50 112 L60 150 L70 112Z" fill="#fff"/><path d="M57 118 L63 118 L65 152 L60 160 L55 152Z" fill="#c8372b"/></g>
+          <g class="cb cb-geinin" display="none"><path d="M18 200 C20 130 34 112 60 112 C86 112 100 130 102 200Z" fill="#ffd21f" stroke="var(--line)" stroke-width="3"/>
+            <g fill="#e5412d"><circle cx="34" cy="160" r="6"/><circle cx="84" cy="150" r="6"/><circle cx="58" cy="182" r="6"/><circle cx="90" cy="186" r="6"/><circle cx="30" cy="190" r="5"/></g>
+            <path d="M40 112 L60 124 L40 136Z M80 112 L60 124 L80 136Z" fill="#e5412d" stroke="var(--line)" stroke-width="2.5"/><circle cx="60" cy="124" r="6" fill="#b52a1c"/></g>
+          <g class="cb cb-mizugi" display="none"><path d="M18 200 C20 130 34 112 60 112 C86 112 100 130 102 200Z" fill="var(--skin)" stroke="var(--line)" stroke-width="3"/>
+            <path d="M36 200 C36 168 40 146 42 128 L48 128 C52 146 68 146 72 128 L78 128 C80 146 84 168 84 200Z" fill="#ff5fa2" stroke="var(--line)" stroke-width="2.5"/>
+            <path d="M38 176 q5 -6 10 0 q5 -6 10 0 q5 -6 10 0 q5 -6 10 0 q4 -5 7 0" stroke="#fff" stroke-width="4" fill="none"/>
+            <path d="M54 122 q3 3 0 6 M60 120 q3 3 0 6 M66 122 q3 3 0 6" stroke="#2a2420" stroke-width="2" fill="none"/></g>
+          <g class="cb cb-santa" display="none"><path d="M18 200 C20 130 34 112 60 112 C86 112 100 130 102 200Z" fill="#d42c2c" stroke="var(--line)" stroke-width="3"/>
+            <rect x="52" y="112" width="16" height="88" fill="#fff"/><rect x="20" y="170" width="80" height="12" fill="#2a2420"/><rect x="52" y="168" width="16" height="16" fill="#ffd21f"/></g>
+          <circle cx="60" cy="66" r="36" fill="var(--skin)" stroke="var(--line)" stroke-width="3"/>
+          <path class="hair" d="M26 58 C28 30 50 24 64 26 C82 28 96 40 94 58 C84 46 66 42 50 44 C40 46 32 50 26 58Z" fill="#2a2420"/>
+          <g class="ch ch-geinin" display="none"><path d="M24 54 Q60 38 96 54" stroke="#fff" stroke-width="9" fill="none"/><path d="M24 54 Q60 38 96 54" stroke="#e5412d" stroke-width="9" stroke-dasharray="8 8" fill="none"/><circle cx="60" cy="78" r="6" fill="#e5412d"/></g>
+          <g class="ch ch-mizugi" display="none"><path d="M23 62 C22 34 42 24 60 24 C78 24 98 34 97 62Z" fill="#7fd0ff" stroke="var(--line)" stroke-width="3"/><circle cx="46" cy="44" r="8" fill="#fff8" stroke="#2a2420" stroke-width="3"/><circle cx="74" cy="44" r="8" fill="#fff8" stroke="#2a2420" stroke-width="3"/><circle cx="92" cy="36" r="7" fill="#ff5fa2"/></g>
+          <g class="ch ch-santa" display="none"><path d="M24 48 Q50 -8 104 40 L96 50Z" fill="#d42c2c" stroke="var(--line)" stroke-width="3"/><rect x="20" y="40" width="80" height="14" rx="7" fill="#fff" stroke="var(--line)" stroke-width="2"/><circle cx="104" cy="42" r="8" fill="#fff" stroke="var(--line)" stroke-width="2"/></g>
+          <g class="m-n"><circle cx="47" cy="68" r="4" fill="#2a2420"/><circle cx="73" cy="68" r="4" fill="#2a2420"/><path d="M52 86 Q60 89 68 86" stroke="#2a2420" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+          <g class="m-a" display="none"><circle cx="60" cy="66" r="34" fill="#e5412d" opacity=".45"/><path d="M34 54 L55 64 M86 54 L65 64" stroke="#2a2420" stroke-width="6" stroke-linecap="round"/><circle cx="47" cy="71" r="6" fill="#fff" stroke="#2a2420" stroke-width="3"/><circle cx="73" cy="71" r="6" fill="#fff" stroke="#2a2420" stroke-width="3"/><circle cx="47" cy="71" r="2" fill="#2a2420"/><circle cx="73" cy="71" r="2" fill="#2a2420"/><path d="M44 96 Q60 80 76 96 Z" fill="#2a2420"/><path d="M48 92 h24" stroke="#fff" stroke-width="3"/><path d="M78 34 l6 6 m0 -6 l-6 6 M86 30 q4 4 0 8 M76 30 q-4 4 0 8" stroke="#e5412d" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
+          <g class="m-q" display="none"><circle cx="47" cy="68" r="4" fill="#2a2420"/><circle cx="73" cy="68" r="4" fill="#2a2420"/><path d="M53 88 L67 86" stroke="#2a2420" stroke-width="3" stroke-linecap="round"/><text x="98" y="24" font-size="32" font-weight="800" fill="#3b4a63">?</text></g>
+        </svg>
+      </div>
+      <div class="door l"></div><div class="door r"></div>
+      <svg id="bh" viewBox="0 0 120 180" aria-hidden="true">
+        <rect x="46" y="4" width="28" height="100" rx="14" fill="var(--skin)" stroke="var(--line)" stroke-width="4"/>
+        <path d="M56 12 h8" stroke="#fff8" stroke-width="4" stroke-linecap="round"/>
+        <rect x="14" y="84" width="92" height="74" rx="26" fill="var(--skin)" stroke="var(--line)" stroke-width="4"/>
+        <path d="M32 86 v22 M88 86 v22" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>
+        <rect x="22" y="118" width="62" height="20" rx="10" fill="var(--skin)" stroke="var(--line)" stroke-width="4"/>
+        <rect x="22" y="152" width="76" height="30" fill="#3b4a63"/>
+      </svg>
+      <div class="oi" id="oi">おい！</div>
+      <div class="feet" id="feet"></div>
+      <div class="pop" id="pop"></div>
+    </div>
+<style>
+.ctl{margin-top:10px;background:linear-gradient(160deg,var(--panel),color-mix(in srgb,var(--panel) 75%,#000));border-radius:14px;padding:12px;color:#1b1814}
+.c1,.c2{display:none}
+.car[data-m="1"] .c1,.car[data-m="2"] .c2{display:block}
+.sc{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;margin-bottom:6px}
+.sc b{font-family:"DotGothic16",monospace;font-size:28px;font-weight:400}
+.sc small{font-size:13px;font-weight:500}
+#hand{display:block;margin:0 auto;width:170px;height:170px;border-radius:50%;border:4px solid #8f9398;background:radial-gradient(circle at 40% 35%,#fdfdfd,#cfd2d6);box-shadow:0 6px 0 #7e8287,0 10px 18px #0004;touch-action:none;padding:8px}
+#hand:active,#hand.up{transform:translateY(4px);box-shadow:0 2px 0 #7e8287,0 4px 10px #0004}
+#hand svg{width:100%;height:100%}
+#hand .mf{transform-origin:60px 70px;transform:scaleY(0);transition:transform .07s}
+#hand.up .mf{transform:scaleY(1)}
+.hint{text-align:center;font-size:13px;margin-top:8px}
+</style>
+    <div class="ctl c1">
+      <div class="sc"><span>到達</span><b id="s1">1階</b></div>
+      <button id="hand" aria-label="長押しで立てる"><svg viewBox="0 0 120 140" aria-hidden="true">
+        <rect class="mf" x="46" y="0" width="28" height="80" rx="14" fill="var(--skin)" stroke="var(--line)" stroke-width="3"/>
+        <rect x="24" y="58" width="72" height="62" rx="22" fill="var(--skin)" stroke="var(--line)" stroke-width="3"/>
+        <path d="M40 60 v18 M80 60 v18 M60 62 v14" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>
+        <rect x="30" y="88" width="48" height="16" rx="8" fill="var(--skin)" stroke="var(--line)" stroke-width="3"/>
+        <rect x="32" y="116" width="56" height="22" rx="4" fill="#3b4a63"/>
+      </svg></button>
+      <div class="hint">扉が開いた瞬間、<b>人がいたら下ろす・いなかったら立てる</b>。間違えたら終わり</div>
+    </div>
+<style>
+.ov{position:absolute;inset:0;border-radius:22px;background:color-mix(in srgb,var(--wall) 88%,transparent);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;color:#f6f1e8;z-index:5}
+.ov[hidden]{display:none}
+.ov h2{margin:0 0 4px;font-size:clamp(28px,8vw,40px);line-height:1.05;text-wrap:balance;text-align:center}
+.ov p{margin:0;text-align:center;font-size:15px}
+.mb{display:block;width:100%;text-align:left;border:0;border-radius:16px;padding:14px 16px;background:#f6f1e8;color:#1f1b16;box-shadow:0 5px 0 #b9ab95;min-height:44px}
+.mb b{display:block;font-size:19px}.mb span{font-size:13px;opacity:.75}
+.mb:active{transform:translateY(3px);box-shadow:0 2px 0 #b9ab95}
+.xb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;background:#000;color:#fff;text-decoration:none;font-weight:800;font-size:18px;box-shadow:0 5px 0 #444}
+.xb svg{width:20px;height:20px}
+.xb:active{transform:translateY(3px);box-shadow:0 2px 0 #444}
+.big{font-family:"DotGothic16",monospace;font-size:56px;text-align:center;color:var(--led);line-height:1;text-shadow:0 0 14px #ff8a1f90}
+.nr{color:#ffd34d;font-weight:800;text-align:center}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns button{border:0;border-radius:14px;min-height:50px;font-weight:800;font-size:17px;background:#f6f1e8;color:#1f1b16;box-shadow:0 4px 0 #b9ab95}
+.btns button.pri{background:var(--led);color:#2a1200;box-shadow:0 4px 0 #b35a0c}
+</style>
+    <div class="ov" id="res" hidden>
+      <p id="why"></p>
+      <div class="big" id="fs">0</div>
+      <div class="nr" id="nr" hidden>新記録！</div>
+      <p id="bs"></p>
+      <a class="xb" id="xpost" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1.5 2h7l4.8 6.3zm-1.2 18h1.9L7.4 3.9H5.4z"/></svg>結果をポスト</a>
+      <button class="mb pri" id="again" style="text-align:center;background:var(--led);box-shadow:0 5px 0 #b35a0c;font-weight:800;font-size:20px">もう1回</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const car=$('#car'),shaft=$('#shaft'),person=$('#person');
+const st={m:0,run:false};
+let ac;
+function snd(f,d=.08,t='square',v=.05,f2){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
+const chime=()=>{snd(988,.6,'sine',.12);setTimeout(()=>snd(784,.8,'sine',.12),280)};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}};
+const best=k=>{try{return +localStorage.getItem('ev-'+k)||0}catch(e){return 0}};
+const setBest=(k,v)=>{try{localStorage.setItem('ev-'+k,String(v))}catch(e){}};
+const setFloor=(n,a)=>{$('#fl').textContent=n;$('#arr').textContent=a};
+const doors=o=>shaft.classList.toggle('open',o);
+const feet=o=>$('#feet').classList.toggle('on',o);
+const COS=['suit','geinin','mizugi','santa'];
+function costume(c){for(const k of COS)person.querySelectorAll('.cb-'+k+',.ch-'+k).forEach(el=>el.setAttribute('display',k===c?'inline':'none'));person.querySelector('.hair').setAttribute('display',c==='mizugi'||c==='santa'?'none':'inline')}
+const ANG=[[1,'おい！'],[5,'なんだその指は！'],[10,'減給だ！！'],[15,'人事部に来い！'],[20,'クビだ！！！'],[30,'社長、こいつです！']];
+const OK=[[1,['お疲れ','…ん？']],[5,['最近どうだ？','残業ご苦労']],[10,['今夜一杯どうだ','君、期待してるぞ']],[15,['昇進の話があってな','次の部長は君だ']],[20,['社長が君に会いたいと','君こそ会社の宝だ']]];
+const CANG={geinin:'ウケると思ったか！',mizugi:'見てんじゃねえ！',santa:'プレゼント没収！'},COK={geinin:'今日は宴会芸の練習でな…',mizugi:'これは…趣味だ',santa:'メリークリスマス'};
+const tier=(a,f)=>a.filter(t=>f>=t[0]).pop()[1];
+function face(m){person.classList.toggle('on',!!m);for(const k of['n','a','q'])person.querySelector('.m-'+k).setAttribute('display',m===k||(!m&&k==='n')?'inline':'none')}
+let pt;
+function pop(t,c='',ms=1100){const p=$('#pop');p.textContent=t;p.className='pop on '+c;clearTimeout(pt);pt=setTimeout(()=>p.className='pop',ms)}
+function reset(){doors(false);feet(false);face(null);person.classList.remove('rush');shaft.classList.remove('red');$('#oi').classList.remove('on');$('#pop').className='pop'}
+
+/* ---------- 中指チャレンジ ---------- */
+const g1={};const hand=$('#hand');
+function start1(){Object.assign(g1,{cos:'suit',floor:1,lvl:0,score:0,up:false,phase:'move',pt:-1.4,travel:1.25,has:false,bon:false});setFloor(1,'▲');pop('人がいたら下ろせ、いなかったら立てろ','',1600)}
+function setUp(v){g1.up=v;hand.classList.toggle('up',v);$('#bh').classList.toggle('on',v&&st.m===1);if(v&&st.run&&st.m===1)snd(520,.05,'square',.04)}
+const bh=$('#bh');let sx=0,sy=0;
+function mv(x,y,r){bh.style.setProperty('--x',x+'px');bh.style.setProperty('--y',y+'px');bh.style.setProperty('--r',r+'deg')}
+hand.addEventListener('pointerdown',e=>{e.preventDefault();try{hand.setPointerCapture(e.pointerId)}catch(_){}sx=e.clientX;sy=e.clientY;mv(0,0,0);setUp(true)});
+hand.addEventListener('pointermove',e=>{if(!g1.up)return;const W=shaft.clientWidth,H=shaft.clientHeight,c=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const dx=(e.clientX-sx)*1.6,dy=(e.clientY-sy)*1.6;mv(c(dx,-W*.38,W*.38),c(dy,-H*.5,H*.2),c(dx*.12,-30,30))});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])hand.addEventListener(ev,()=>setUp(false));
+hand.addEventListener('contextmenu',e=>e.preventDefault());
+function tick1(dt){
+  const g=g1;g.pt+=dt;
+  if(g.phase==='move'){
+    if(g.pt>=g.travel){g.pt=0;g.floor++;g.lvl++;setFloor(g.floor,'▲');g.travel=Math.max(.6,1.25-g.lvl*.035);
+      if(Math.random()<Math.min(.8,.5+g.lvl*.02)){g.phase='chime';g.has=Math.random()<.5;g.judge=Math.max(.2,.4-g.lvl*.008);g.delay=Math.max(.3,.95-g.lvl*.02)*(.6+Math.random()*.6);chime()}}
+  }else if(g.phase==='chime'){
+    if(g.pt>=g.delay){g.pt=0;g.phase='open';g.bon=false;if(g.has){g.cos=Math.random()<Math.min(.45,.12+g.lvl*.012)?COS[1+Math.floor(Math.random()*3)]:'suit';costume(g.cos)}doors(true);face(g.has?'n':null)}
+  }else if(g.phase==='open'){
+    if(!g.bon&&g.pt>=g.judge){g.bon=true;
+      if(g.has&&g.up){caught();return}
+      if(!g.has&&!g.up){chicken();return}
+      if(g.has){const o=tier(OK,g.floor);pop('上司「'+(g.cos!=='suit'?COK[g.cos]:o[Math.floor(Math.random()*o.length)])+'」','',900)}else{pop('誰もいない、見せつけた！','ok',700);snd(1200,.15,'triangle',.06)}}
+    if(g.bon&&g.has&&g.up){caught();return}
+    if(g.pt>=1.3){g.pt=0;g.phase='close';doors(false);feet(false)}
+  }else if(g.phase==='close'){
+    if(g.pt>=.45){g.pt=0;g.phase='move';face(null)}
+  }
+  $('#s1').textContent=g.floor+'階';
+}
+function chicken(){st.run=false;pop('誰もいないのに立てなかった…ビビり','ng',1600);snd(300,.5,'triangle',.08,120);buzz();g1.line='';setTimeout(()=>end(1,g1.floor,'ビビって立てられなかった'),1700)}
+function caught(){st.run=false;face('a');person.classList.add('rush');shaft.classList.add('red');const t=g1.cos!=='suit'?CANG[g1.cos]:tier(ANG,g1.floor),oi=$('#oi');oi.textContent=t;oi.style.fontSize=t.length>3?`clamp(34px,${Math.floor(80/t.length)}vw,72px)`:'';oi.classList.add('on');g1.line=t;
+  snd(90,.5,'sawtooth',.18,40);setTimeout(()=>snd(70,.4,'square',.15,35),300);buzz();setTimeout(buzz,300);
+  setTimeout(()=>end(1,g1.floor,'上司「'+g1.line+'」'),2000)}
+
+/* ---------- 共通 ---------- */
+function go(){st.m=1;$('#b1').textContent=best(1);car.dataset.m=1;reset();setUp(false);$('#res').hidden=true;$('#s1').textContent='1階';$('#oi').textContent='おい！';start1();st.run=true}
+function end(m,s,why){const b=best(m);if(s>b)setBest(m,s);$('#why').textContent=why;$('#fs').textContent=s+'階';$('#nr').hidden=!(s>b&&s>0);$('#bs').textContent='最高 '+Math.max(s,b)+'階';$('#res').hidden=false;
+  const txt=g1.line?`エレベーターで中指立てて${s}階まで行けた\n上司「${g1.line}」`:`エレベーターで${s}階まで行ったけど、誰もいないのにビビって中指立てられなかった`;
+  let u=document.querySelector('meta[property="og:url"]').content;if(u.includes('GAME_URL'))u=/^https?:/.test(location.protocol)&&!/claude/.test(location.hostname)?location.href.split('#')[0]:'';
+  $('#xpost').href='https://x.com/intent/post?text='+encodeURIComponent(txt+'\n#エレベーター中指チャレンジ')+(u?'&url='+encodeURIComponent(u):'')}
+$('#again').addEventListener('click',go);
+let last=0;
+function loop(t){const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(st.run)tick1(dt);requestAnimationFrame(loop)}
+go();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
